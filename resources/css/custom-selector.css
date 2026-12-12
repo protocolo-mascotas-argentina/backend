@@ -1,0 +1,19 @@
+option:checked{
+    @apply border-indigo-500;
+    @apply bg-indigo-100;
+}
+
+input:checked + label{
+    @apply border-indigo-500;
+    @apply bg-indigo-100;
+}
+
+input[type="checkbox"]:checked + label {
+    @apply border-indigo-500;
+    @apply bg-indigo-100;
+}
+
+input[type="radio"]:checked + label {
+    @apply border-indigo-500;
+    @apply bg-indigo-100;
+}

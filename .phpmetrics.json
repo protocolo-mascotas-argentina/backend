@@ -1,0 +1,124 @@
+{
+    "includes": [
+        "./app"
+    ],
+    "excludes": [
+        "vendor",
+        "node_modules",
+        "storage",
+        "bootstrap/cache",
+        "tests",
+        "public"
+    ],
+    "extensions": [
+        "php"
+    ],
+    "composer": true,
+    "groups": [
+        {
+            "name": "Controllers",
+            "match": "!App\\\\Http\\\\Controllers!"
+        },
+        {
+            "name": "Middleware",
+            "match": "!App\\\\Http\\\\Middleware!"
+        },
+        {
+            "name": "Requests",
+            "match": "!App\\\\Http\\\\Requests!"
+        },
+        {
+            "name": "Models",
+            "match": "!App\\\\Models!"
+        },
+        {
+            "name": "Services",
+            "match": "!App\\\\Services!"
+        },
+        {
+            "name": "Actions",
+            "match": "!App\\\\Actions!"
+        },
+        {
+            "name": "Jobs",
+            "match": "!App\\\\Jobs!"
+        },
+        {
+            "name": "Commands",
+            "match": "!App\\\\Console!"
+        },
+        {
+            "name": "Notifications",
+            "match": "!App\\\\(Notifications|Mail)!"
+        },
+        {
+            "name": "Events & Listeners",
+            "match": "!App\\\\(Events|Listeners)!"
+        },
+        {
+            "name": "Enums",
+            "match": "!App\\\\Enums!"
+        },
+        {
+            "name": "Traits",
+            "match": "!App\\\\Traits!"
+        },
+        {
+            "name": "Utils",
+            "match": "!App\\\\Utils!"
+        },
+        {
+            "name": "Policies",
+            "match": "!App\\\\Policies!"
+        }
+    ],
+    "searches": {
+        "God classes": {
+            "type": "class",
+            "nbMethods": ">20",
+            "lcom": ">2"
+        },
+        "Fat controllers": {
+            "type": "class",
+            "nameMatches": "App\\\\Http\\\\Controllers",
+            "ccn": ">30"
+        },
+        "Highly complex classes": {
+            "type": "class",
+            "ccn": ">50"
+        },
+        "Hard to maintain": {
+            "type": "class",
+            "mi": "<50"
+        },
+        "Uncommented classes": {
+            "type": "class",
+            "loc": ">100",
+            "commentWeight": "<10"
+        },
+        "Business logic in models": {
+            "type": "class",
+            "nameMatches": "App\\\\Models",
+            "ccn": ">40"
+        },
+        "Facade or DB usage in services": {
+            "type": "class",
+            "nameMatches": "App\\\\Services",
+            "usesClasses": [
+                "Illuminate\\\\Support\\\\Facades\\\\DB"
+            ]
+        }
+    },
+    "report": {
+        "html": "./build/phpmetrics",
+        "csv": "./build/phpmetrics/report.csv",
+        "json": "./build/phpmetrics/report.json",
+        "summary-json": "./build/phpmetrics/summary.json",
+        "violations": "./build/phpmetrics/violations.xml"
+    },
+    "plugins": {
+        "git": {
+            "binary": "git"
+        }
+    }
+}

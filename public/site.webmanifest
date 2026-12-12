@@ -1,0 +1,30 @@
+{
+ "name": "Misión Mascota",
+ "short_name": "Misión Mascota",
+ "description": "Para encontrar a tu mascota perdida y devolver a la que encontraste",
+ "id": "/",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#f97316",
+ "lang": "es-AR",
+ "icons": [
+  {
+   "src": "\/android-icon-96x96.png",
+   "sizes": "96x96",
+   "type": "image\/png"
+  },
+  {
+   "src": "\/android-icon-144x144.png",
+   "sizes": "144x144",
+   "type": "image\/png"
+  },
+  {
+   "src": "\/android-icon-192x192.png",
+   "sizes": "192x192",
+   "type": "image\/png",
+   "purpose": "any"
+  }
+ ]
+}

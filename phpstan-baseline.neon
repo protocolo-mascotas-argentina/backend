@@ -1,0 +1,181 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Class App\\Models\\Ads\\Models\\Placement not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Ads/Models/Ad.php
+
+		-
+			message: '#^Relation ''foundPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/GenerateYearlyBalanceReport.php
+
+		-
+			message: '#^Relation ''lostPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/GenerateYearlyBalanceReport.php
+
+		-
+			message: '#^Variable \$mascotasData in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: app/Console/Commands/GenerateYearlyBalanceReport.php
+
+		-
+			message: '#^Relation ''foundPets'' is not found in App\\Models\\Contact model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/Support/CleanupOrphanedContacts.php
+
+		-
+			message: '#^Relation ''lostPets'' is not found in App\\Models\\Contact model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/Support/CleanupOrphanedContacts.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Contact model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/Support/CleanupOrphanedContacts.php
+
+		-
+			message: '#^Relation ''foundPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/Support/LinkUserPosts.php
+
+		-
+			message: '#^Relation ''lostPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/Support/LinkUserPosts.php
+
+		-
+			message: '#^Missing parameter \$reunitedUrl \(string\) in call to App\\Mail\\LostPetExpiryReminder constructor\.$#'
+			identifier: argument.missing
+			count: 1
+			path: app/Console/Commands/Testing/SendReminderToPost.php
+
+		-
+			message: '#^Relation ''foundPets'' is not found in App\\Models\\Contact model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/AdminContactsController.php
+
+		-
+			message: '#^Relation ''lostPets'' is not found in App\\Models\\Contact model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/AdminContactsController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Contact model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/AdminContactsController.php
+
+		-
+			message: '#^Variable \$userEmail on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 3
+			path: app/Http/Controllers/Admin/ExpiryRemindersController.php
+
+		-
+			message: '#^Relation ''messageable'' is not found in App\\Models\\Message model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/MessagesController.php
+
+		-
+			message: '#^Relation ''formSubmissions'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/UserFollowupEmailsController.php
+
+		-
+			message: '#^Relation ''foundPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/UserFollowupEmailsController.php
+
+		-
+			message: '#^Relation ''lostPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/UserFollowupEmailsController.php
+
+		-
+			message: '#^Relation ''seenPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/UserFollowupEmailsController.php
+
+		-
+			message: '#^Call to static method error\(\) on an unknown class App\\Http\\Controllers\\Log\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/BoostPostController.php
+
+		-
+			message: '#^Call to static method withMessages\(\) on an unknown class App\\Http\\Controllers\\ValidationException\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/BoostPostController.php
+
+		-
+			message: '#^Caught class App\\Http\\Controllers\\Exception not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Http/Controllers/BoostPostController.php
+
+		-
+			message: '#^Relation ''foundPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/PublicProfileController.php
+
+		-
+			message: '#^Relation ''lostPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/PublicProfileController.php
+
+		-
+			message: '#^Relation ''seenPets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/PublicProfileController.php
+
+		-
+			message: '#^Caught class Illuminate\\Database\\DBAL\\Driver\\Exception not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Jobs/ProcessFormSubmissionJob.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pet\:\:\$source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Pet.php
+
+		-
+			message: '#^Caught class App\\Services\\Process\\Exception not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Services/Process/ProcessLostCat.php
+
+		-
+			message: '#^Constructor of class App\\View\\Components\\ColorPicker has an unused parameter \$colorLabels\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: app/View/Components/ColorPicker.php
+
+		-
+			message: '#^Constructor of class App\\View\\Components\\ColorSelect has an unused parameter \$colorLabels\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: app/View/Components/ColorSelect.php
