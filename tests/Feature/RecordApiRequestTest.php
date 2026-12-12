@@ -14,6 +14,8 @@ use App\Services\ApiMonitor\PayloadRedactor;
 use App\Settings\ApiMonitorSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\CoversClass;
 use RuntimeException;
@@ -65,11 +67,28 @@ class RecordApiRequestTest extends TestCase
 
     public function test_our_own_frontend_endpoints_and_web_pages_are_not_logged(): void
     {
-        $this->getJson('/api/contribution-tiers');
+        $this->getJson('/api/pets');
         $this->postJson('/api/csp-report', []);
         $this->get('/');
 
         $this->assertSame(0, ApiRequest::query()->count());
+    }
+
+    public function test_every_api_route_outside_v1_is_internal_or_a_webhook(): void
+    {
+        $unlisted = collect(app('router')->getRoutes()->getRoutes())
+            ->filter(fn (RoutingRoute $route): bool => str_starts_with($route->uri(), 'api/') && ! str_starts_with($route->uri(), 'api/v1/'))
+            ->reject(function (RoutingRoute $route): bool {
+                $request = Request::create('/'.preg_replace('/\{[^}]+\}/', '1', $route->uri()));
+                $request->setRouteResolver(fn (): RoutingRoute => $route);
+
+                return in_array(ApiSurface::fromRequest($request), [null, ApiSurface::Webhook], true);
+            })
+            ->map(fn (RoutingRoute $route): string => $route->uri())
+            ->values()
+            ->all();
+
+        $this->assertSame([], $unlisted, 'Add these routes used by our own pages to ApiSurface::INTERNAL_PREFIXES.');
     }
 
     public function test_refused_partner_calls_are_logged_with_the_partner_when_the_key_is_known(): void

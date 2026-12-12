@@ -22,6 +22,7 @@ class InstagramPostLinkTest extends TestCase
 
     public function test_case_page_links_to_the_published_instagram_post(): void
     {
+        config(['services.instagram_publishing.username' => 'misionmascota.argentina']);
         $pet = $this->lostPet();
         InstagramPost::factory()->create(['pet_id' => $pet->id, 'permalink' => 'https://www.instagram.com/p/abc123/']);
 

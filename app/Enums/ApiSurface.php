@@ -19,12 +19,20 @@ enum ApiSurface: string
      * Matched routes under /api that serve our own pages, not outside callers.
      */
     private const array INTERNAL_PREFIXES = [
+        'api/buscar',
         'api/csp-report',
+        'api/csrf-token',
+        'api/ebooks/',
+        'api/explorar/',
+        'api/feed',
+        'api/inicio/',
+        'api/listing/',
+        'api/mascota/',
         'api/pets',
         'api/pet-matches',
-        'api/boost-price',
-        'api/contribution-tier',
-        'api/ebooks/',
+        'api/seguimiento/',
+        'api/submissions/',
+        'api/tinder/',
         'api/user',
     ];
 

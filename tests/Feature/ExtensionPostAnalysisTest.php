@@ -20,7 +20,6 @@ use App\Services\QuickSearch\StartQuickSearch;
 use App\Services\SocialPosts\AnalyzeSocialPost;
 use App\Services\SocialPosts\PostResolutionDetector;
 use App\Services\SocialPosts\SocialPostSearch;
-use App\Settings\AiCreditSettings;
 use App\Settings\QuickSearchSettings;
 use App\Utils\Enums\Gender;
 use App\Utils\Enums\Species;
@@ -62,10 +61,6 @@ class ExtensionPostAnalysisTest extends TestCase
             'biz.photo_lookup.monthly_limit' => 2,
             'biz.photo_lookup.max_images' => 3,
         ]);
-
-        $settings = app(AiCreditSettings::class);
-        $settings->enforced = false;
-        $settings->save();
 
         QuickSearchSettings::fake(['audience' => QuickSearchSettings::AUDIENCE_VERIFIED]);
 

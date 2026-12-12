@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\AdminCredentialsController;
+use App\Jobs\ProcessFormSubmissionJob;
 use App\Models\FormSubmission;
 use App\Models\Pet;
 use App\Models\PetCredential;
@@ -57,7 +58,7 @@ class AdminCredentialsTest extends TestCase
             ->assertSee($credential->reference());
     }
 
-    public function test_an_operator_corrects_identity_data_without_charge(): void
+    public function test_an_operator_corrects_identity_data_with_a_reason(): void
     {
         $credential = PetCredential::factory()->forPet(Pet::factory()->create())->create(['pet_name' => 'Roco']);
 
@@ -73,7 +74,6 @@ class AdminCredentialsTest extends TestCase
         $this->assertSame(2, $credential->version);
 
         $revision = PetCredentialRevision::query()->firstOrFail();
-        $this->assertTrue($revision->fee_waived);
         $this->assertStringContainsString('transcripción', (string) $revision->reason);
     }
 
@@ -98,7 +98,7 @@ class AdminCredentialsTest extends TestCase
         $this->assertSame(CredentialStatus::Revoked, $credential->refresh()->status);
     }
 
-    public function test_community_pets_are_issued_by_hand_with_the_authorisation_on_record(): void
+    public function test_staff_issue_a_pending_request_once(): void
     {
         Queue::fake();
 
@@ -109,14 +109,17 @@ class AdminCredentialsTest extends TestCase
             'payload' => json_encode(['pet_name' => 'Comunitario']),
         ]);
 
-        $this->actingAs($this->operator())->post(
-            route('admin.credentials.issue-free', $submission),
-            ['reason' => 'Autorizado por la coordinadora de rescates']
-        )->assertRedirect();
+        $this->actingAs($this->operator())
+            ->post(route('admin.credentials.issue', $submission))
+            ->assertRedirect()
+            ->assertSessionHas('success');
 
-        $this->assertStringContainsString(
-            'IDM comunitario sin cargo',
-            (string) $submission->fresh()->fromPayload('internal_notes')
-        );
+        Queue::assertPushed(ProcessFormSubmissionJob::class, fn (ProcessFormSubmissionJob $job): bool => $job->formSubmission->is($submission));
+
+        $submission->forceFill(['reportable_type' => PetCredential::class, 'reportable_id' => PetCredential::factory()->forPet(Pet::factory()->create())->create()->id])->save();
+
+        $this->actingAs($this->operator())
+            ->post(route('admin.credentials.issue', $submission))
+            ->assertStatus(409);
     }
 }

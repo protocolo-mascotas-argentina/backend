@@ -116,18 +116,6 @@ class SightingAlertsTest extends TestCase
         );
     }
 
-    public function test_no_email_without_the_email_notifications_benefit(): void
-    {
-        Mail::fake();
-        $sighting = $this->notifiedSighting();
-
-        app(SightingAlertMailer::class)->queue($sighting);
-
-        Mail::assertNothingSent();
-        Mail::assertNothingQueued();
-        $this->assertNull($sighting->fresh()->emailed_at);
-    }
-
     public function test_the_first_sighting_emails_the_owner_at_once(): void
     {
         Mail::fake();

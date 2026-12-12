@@ -6,7 +6,6 @@ use App\Http\Controllers\CredentialLandingController;
 use App\Models\Pet;
 use App\Models\PetCredential;
 use App\Services\Sitemap\SitemapBuilder;
-use Database\Seeders\ServiceProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\TestCase;
@@ -106,19 +105,6 @@ class CredentialSeoTest extends TestCase
                 'Scrapers infer their own image when the declared one 404s.'
             );
         }
-    }
-
-    public function test_the_landing_quotes_the_real_prices_in_its_structured_data(): void
-    {
-        $this->seed(ServiceProductSeeder::class);
-
-        $response = $this->get(route('credential.landing'));
-
-        $response->assertOk()
-            ->assertSee('"@type":"Service"', false)
-            ->assertSee('"price":"15000.00"', false)
-            ->assertSee('"priceCurrency":"ARS"', false)
-            ->assertDontSee('"price":"36000.00"', false);
     }
 
     public function test_each_form_carries_the_social_card_of_its_species(): void

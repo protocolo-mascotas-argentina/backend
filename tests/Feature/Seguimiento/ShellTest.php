@@ -30,7 +30,8 @@ class ShellTest extends TestCase
         $response->assertSee('Instalar app', false);
         $response->assertSee('Estás como invitado, iniciá sesión para ver la información completa.', false);
         $response->assertSee('Iniciar sesión', false);
-        $response->assertSeeInOrder(['Invitar un Cafecito', 'Ver tienda'], false);
+        $response->assertSee('Invitar un Cafecito', false);
+        $response->assertDontSee('Ver tienda', false);
         $response->assertSee('El soporte por WhatsApp es exclusivo para miembros con sesión iniciada.', false);
     }
 

@@ -21,11 +21,10 @@ class TermsPageTest extends TestCase
             ->assertSee('info@misionmascota.org');
     }
 
-    public function test_the_terms_page_offers_the_withdrawal_button_and_the_version_list(): void
+    public function test_the_terms_page_offers_the_version_list(): void
     {
         $this->get(route('terms'))
             ->assertOk()
-            ->assertSee(route('withdrawal.create'), false)
             ->assertSee(route('terms.versions'), false);
     }
 

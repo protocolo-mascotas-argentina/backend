@@ -503,13 +503,13 @@ class LocalNetworkFromCaseTest extends TestCase
         $this->assertStringContainsString('caminatas solidarias de búsqueda conjunta', $rendered);
     }
 
-    public function test_owner_profile_and_extras_link_to_the_network_page(): void
+    public function test_owner_profile_links_to_the_network_page(): void
     {
         $owner = User::factory()->create();
         $case = $this->lostCase($owner);
 
         $this->actingAs($owner)
-            ->get(route('pet.extras.show', $case->petable))
+            ->get(route('pet.profile', $case->petable))
             ->assertOk()
             ->assertSee(route('pet.local-network.show', $case->petable), false);
 

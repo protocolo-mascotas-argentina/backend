@@ -24,7 +24,8 @@ class PetPostOwnershipGuardTest extends TestCase
     private const ALLOWED = [
         'app/Policies/PetPostPolicy.php' => 'defines the abilities themselves',
         'app/Actions/RunPhotoLookup.php' => "leaves the searcher's own posts out, mirrored in the SQL corpus query",
-        'app/Http/Controllers/AiCreditsController.php' => 'an AI credit order',
+        'app/Http/Controllers/API/V1/ExtensionPhotoLookupController.php' => 'a photo lookup',
+        'app/Http/Controllers/AppLinkController.php' => 'a phone linked to a staff account',
         'app/Http/Controllers/DeveloperKeysController.php' => 'an exchange partner key',
         'app/Http/Controllers/NewsletterPreferencesController.php' => 'a newsletter subscription',
         'app/Http/Controllers/PhotoLookupController.php' => 'a photo lookup',
@@ -45,6 +46,7 @@ class PetPostOwnershipGuardTest extends TestCase
         'app/Services/QuickSighting/SighterVerdicts.php' => 'the sighter of a quick sighting, not the seen post',
         'app/Services/QuickSighting/SightingFollowup.php' => 'the sighter of a quick sighting, not the seen post',
         'app/Services/Reunions/ReunionWall.php' => 'a reunion reaction',
+        'app/Services/SocialLeads/SocialLeads.php' => "the reporter's own quick search and photo lookup rows",
         'resources/views/matches/partials/_comments.blade.php' => 'a comment author',
         'resources/views/pets/v2/partials/_comments.blade.php' => 'a comment author',
     ];

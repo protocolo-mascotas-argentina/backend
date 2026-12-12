@@ -98,29 +98,6 @@ class PetProfileRedesignToolsTest extends TestCase
             ->assertSee('Huellar');
     }
 
-    public function test_system_user_can_mark_unpaid_post_as_paid(): void
-    {
-        $pet = $this->makeLostPet([]);
-        $admin = $this->userWithPermission('system');
-
-        $this->actingAs($admin)
-            ->get(route('pet.profile', $pet))
-            ->assertOk()
-            ->assertViewIs('pets.v2.show')
-            ->assertSee('Marcar como pagada');
-    }
-
-    public function test_waiver_tool_requires_permission_and_monthly_plan(): void
-    {
-        $pet = $this->makeLostPet([]);
-        $granter = $this->userWithPermission('grant waiver');
-
-        $this->actingAs($granter)
-            ->get(route('pet.profile', $pet))
-            ->assertOk()
-            ->assertSee('Otorgar bonificación');
-    }
-
     public function test_manage_posts_permission_exposes_add_sighting_tool(): void
     {
         $pet = $this->makeLostPet();
@@ -155,19 +132,6 @@ class PetProfileRedesignToolsTest extends TestCase
             ->assertSee('Gestioná tu publicación')
             ->assertSee('Zona de riesgo')
             ->assertSee('Desistir búsqueda');
-    }
-
-    public function test_owner_with_active_subscription_sees_cancel_option(): void
-    {
-        $owner = User::factory()->create();
-        $pet = $this->makeLostPet([
-        ], $owner->id);
-
-        $this->actingAs($owner)
-            ->get(route('pet.profile', $pet))
-            ->assertOk()
-            ->assertSee('Cancelar suscripción mensual')
-            ->assertSee(route('subscription.cancel', $pet), false);
     }
 
     public function test_owner_without_subscription_does_not_see_cancel_option(): void

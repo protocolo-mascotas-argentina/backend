@@ -3,14 +3,10 @@
 namespace Tests\Feature;
 
 use App\Actions\GeoCodeLocation;
-use App\Enums\CaseType;
-use App\Enums\OrderStatus;
-use App\Events\OrderPaid;
 use App\Http\Controllers\CredentialController;
-use App\Mail\CredentialPaymentPendingEmail;
+use App\Mail\CredentialIssuedEmail;
 use App\Models\FormSubmission;
 use App\Models\LostPet;
-use App\Models\Order;
 use App\Models\Pet;
 use App\Models\PetCredential;
 use App\Models\User;
@@ -19,7 +15,6 @@ use App\Utils\Enums\CredentialPlan;
 use App\Utils\Enums\CredentialStatus;
 use App\Utils\Enums\FormType;
 use App\Utils\Enums\Species;
-use Database\Seeders\ServiceProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -49,7 +44,6 @@ class CredentialIssuanceTest extends TestCase
 
         Mail::fake();
 
-        $this->seed(ServiceProductSeeder::class);
     }
 
     /**
@@ -88,31 +82,28 @@ class CredentialIssuanceTest extends TestCase
         ], $overrides);
     }
 
-    public function test_form_submission_creates_a_pending_order_and_no_credential_yet(): void
+    public function test_the_form_issues_an_annual_credential_for_free(): void
     {
         $user = User::factory()->create(['email_verified_at' => now()]);
 
         $response = $this->actingAs($user)
-            ->post(route('credential-dogs.store'), $this->formPayload());
-
-        $response->assertOk();
+            ->post(route('credential-dogs.store'), $this->formPayload(['plan' => CredentialPlan::ThreeYear->value]));
 
         $submission = FormSubmission::query()->firstOrFail();
+        $response->assertOk()->assertJsonPath('redirect', route('submissions.complete', ['token' => $submission->event_id]));
         $this->assertSame(FormType::CREDENTIAL_DOG->value, $submission->type);
-        $this->assertNull($submission->reportable_id);
 
-        $order = Order::query()->firstOrFail();
-        $this->assertSame(CaseType::Credential, $order->case_type);
-        $this->assertSame(OrderStatus::Pending, $order->status);
-        $this->assertSame(15000 * 100, $order->total_cents);
-        $this->assertSame($submission->id, $order->caseable_id);
-
-        $response->assertJsonPath('redirect', route('orders.payment.show', ['order' => $order->token]));
-
-        $this->assertSame(0, PetCredential::query()->count());
+        $credential = PetCredential::query()->sole();
+        $this->assertTrue($submission->fresh()->reportable->is($credential));
+        $this->assertSame('Rocco', $credential->pet_name);
+        $this->assertSame(CredentialPlan::Annual, $credential->plan);
+        $this->assertSame(CredentialStatus::Active, $credential->status);
+        $this->assertSame($user->id, $credential->user_id);
+        $this->assertEqualsWithDelta(now()->addYear()->timestamp, $credential->expires_at->timestamp, 60);
+        Mail::assertSent(CredentialIssuedEmail::class);
     }
 
-    public function test_processing_an_unpaid_submission_issues_nothing(): void
+    public function test_processing_the_same_submission_twice_issues_one_credential(): void
     {
         $submission = FormSubmission::query()->create([
             'type' => FormType::CREDENTIAL_DOG->value,
@@ -122,49 +113,9 @@ class CredentialIssuanceTest extends TestCase
         ]);
 
         resolve(ProcessCredential::class)->execute($submission);
+        resolve(ProcessCredential::class)->execute($submission->fresh());
 
-        $this->assertSame(0, PetCredential::query()->count());
-    }
-
-    public function test_paid_order_issues_the_credential_with_its_plan_and_expiry(): void
-    {
-        $user = User::factory()->create(['email_verified_at' => now()]);
-
-        $this->actingAs($user)->post(
-            route('credential-dogs.store'),
-            $this->formPayload(['plan' => CredentialPlan::Annual->value])
-        );
-
-        $order = Order::query()->firstOrFail();
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-
-        OrderPaid::dispatch($order);
-
-        $credential = PetCredential::query()->firstOrFail();
-
-        $this->assertSame('Rocco', $credential->pet_name);
-        $this->assertSame(CredentialPlan::Annual, $credential->plan);
-        $this->assertSame(CredentialStatus::Active, $credential->status);
-        $this->assertSame($user->id, $credential->user_id);
-        $this->assertSame($order->id, $credential->order_id);
-        $this->assertNotNull($credential->paid_at);
-        $this->assertEqualsWithDelta(
-            now()->addYear()->timestamp,
-            $credential->expires_at->timestamp,
-            60
-        );
-    }
-
-    public function test_a_retired_plan_can_no_longer_be_bought(): void
-    {
-        $user = User::factory()->create(['email_verified_at' => now()]);
-
-        $this->actingAs($user)->post(
-            route('credential-dogs.store'),
-            $this->formPayload(['plan' => CredentialPlan::ThreeYear->value])
-        )->assertSessionHasErrors('plan');
-
-        $this->assertSame(0, Order::query()->count());
+        $this->assertSame(1, PetCredential::query()->count());
     }
 
     public function test_prefilled_form_is_refused_to_anyone_but_the_owner(): void
@@ -218,43 +169,10 @@ class CredentialIssuanceTest extends TestCase
             $this->formPayload(['pet_id' => $pet->id])
         );
 
-        $order = Order::query()->firstOrFail();
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-        OrderPaid::dispatch($order);
-
         $credential = PetCredential::query()->firstOrFail();
 
         $this->assertSame($pet->id, $credential->petable_id);
         $this->assertSame(1, Pet::query()->count());
-    }
-
-    public function test_a_paid_credential_order_lands_on_the_familys_documents(): void
-    {
-        $user = User::factory()->create(['email_verified_at' => now()]);
-
-        $this->actingAs($user)->post(route('credential-dogs.store'), $this->formPayload());
-
-        $order = Order::query()->firstOrFail();
-
-        $this->actingAs($user)
-            ->get(route('orders.payment.success', ['order' => $order->token]))
-            ->assertRedirect(route('pets.mine'));
-
-        $this->assertSame(OrderStatus::Paid, $order->refresh()->status);
-        $this->assertSame(1, PetCredential::query()->count());
-    }
-
-    public function test_the_family_gets_a_link_back_to_an_unfinished_payment(): void
-    {
-        $user = User::factory()->create(['email_verified_at' => now()]);
-
-        $this->actingAs($user)->post(route('credential-dogs.store'), $this->formPayload());
-
-        Mail::assertSent(CredentialPaymentPendingEmail::class, function (CredentialPaymentPendingEmail $mail): bool {
-            $mail->render();
-
-            return true;
-        });
     }
 
     public function test_the_blank_form_renders_for_both_species(): void
@@ -263,18 +181,13 @@ class CredentialIssuanceTest extends TestCase
         $this->get(route('credential-cats.create'))->assertOk()->assertSee('IDM Felino');
     }
 
-    public function test_the_form_never_promises_that_the_document_is_free(): void
+    public function test_the_form_says_the_document_is_free_and_offers_no_plans(): void
     {
         $this->get(route('credential-dogs.create'))
             ->assertOk()
-            ->assertDontSee('Publicar es sin cargo')
-            ->assertSee('Servicio arancelado');
-
-        // The case forms keep saying it, because for them it is true.
-        $this->actingAs(User::factory()->create(['email_verified_at' => now()]))
-            ->get(route('lost-dogs.create'))
-            ->assertOk()
-            ->assertSee('Publicar es sin cargo');
+            ->assertSee('Es gratis y vale por un año.')
+            ->assertDontSee('Servicio arancelado')
+            ->assertDontSee('IDM por 3 años');
     }
 
     public function test_the_prefilled_form_arrives_with_the_pets_data_filled_in(): void
@@ -293,30 +206,6 @@ class CredentialIssuanceTest extends TestCase
             ->assertOk()
             ->assertSee('Confirmá los datos de Rocco')
             ->assertSee('value="Rocco"', false);
-    }
-
-    public function test_a_second_pet_is_issued_at_a_discount(): void
-    {
-        $owner = User::factory()->create(['email_verified_at' => now()]);
-
-        PetCredential::factory()->forPet(Pet::factory()->create())->create(['user_id' => $owner->id]);
-
-        $this->actingAs($owner)->post(route('credential-dogs.store'), $this->formPayload());
-
-        $order = Order::query()->firstOrFail();
-
-        $this->assertSame(15000 * 100, $order->subtotal_cents);
-        $this->assertSame(7500 * 100, $order->discount_cents);
-        $this->assertSame(7500 * 100, $order->total_cents);
-    }
-
-    public function test_the_form_offers_the_annual_plan_only(): void
-    {
-        $this->get(route('credential-dogs.create'))
-            ->assertOk()
-            ->assertSee('IDM por 1 año')
-            ->assertDontSee('IDM por 3 años')
-            ->assertDontSee('IDM por 5 años');
     }
 
     public function test_the_form_registers_its_event_id_so_photos_can_be_staged(): void

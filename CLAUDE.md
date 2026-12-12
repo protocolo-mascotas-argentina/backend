@@ -132,13 +132,13 @@ Each rule below protects something that already broke or would leak. Several are
     a new PNG is a new version. Access rules in `App\Services\Calcos\CalcoAccess`, reviews in `CalcoAccessReview`.
     Packages are purged after `CalcoSettings::packageDays` but rows stay so `/calcos/verificar/{code}` keeps working.
 
-17. **AI calls a person starts are paid with credits** through `App\Services\AiCredits\AiGate` (`reserve()` → `settle()` /
-    `release()`; queued jobs carry the reservation id). Wallets change only through `AiCreditLedger` (append-only).
-    A new call site of a gated action fails `AiGateGuardTest` until listed there. Attributes, search index, embeddings,
-    SEO and Huellar stay free.
+17. **AI calls a person starts are capped by quotas, not paid.** Payments and AI credits were removed (d0a3f555). Photo
+    search is limited by `App\Services\PhotoLookup\PhotoLookupQuota`, quick search by
+    `App\Services\QuickSearch\QuickSearchQuota`, and the browser extension has its own daily pool
+    (`App\Services\Extension\ExtensionAllowance`). Attributes, search index, embeddings, SEO and Huellar are not capped.
 
 18. **Never compare a post's `user_id` with a person.** Ask `App\Policies\PetPostPolicy` with `App\Enums\PetPostAbility`:
-    `Own` for what stays with the holder (delete, pay, credentials, calcos, family), `Manage` for running the search (edit,
+    `Own` for what stays with the holder (delete, credentials, calcos, family), `Manage` for running the search (edit,
     photos, messages, matches, status). `PetPostOwnershipGuardTest` enforces it. Lost and found posts have co-managers
     (`HasCoManagers`, rules in `App\Services\Family\PostFamily`) who join through a one-use link; "my posts" lists use
     `LostPet::query()->managedBy($user)`. Co-managers get bell notifications only; emails stay with the holder.
@@ -161,7 +161,7 @@ Each rule below protects something that already broke or would leak. Several are
     answers a pending check-in (`Velitas::keepAlive()` does all that without a velita). The count never orders the wall.
 
 22. **Señas particulares are team-only**, even when visible on a public photo. `App\Actions\ExtractPetFeatures` runs only
-    when staff ask, never through `AiGate`, and is idempotent via `pets.features_fingerprint`. They are searched only by
+    when staff ask, under no quota, and is idempotent via `pets.features_fingerprint`. They are searched only by
     staff (`PetFeatureSearch`), never by public search, `pet_search_documents`, MEIDAM, the MCP or PDFs.
     `PetFeaturePrivacyGuardTest` lists every file allowed to read them; every search and edit is logged.
 

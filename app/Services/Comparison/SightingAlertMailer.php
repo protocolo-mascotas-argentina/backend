@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Cache;
  * them: the first one goes out at once, and any that arrive within the next
  * {@see THROTTLE_MINUTES} are bundled into a single follow-up email.
  *
- * Honours the `email_essentials` gate shared by every match-related lost-post email.
  * Owners without an account are reached at their contact address.
  */
 class SightingAlertMailer

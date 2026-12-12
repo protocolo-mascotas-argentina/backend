@@ -7,7 +7,6 @@ use App\Enums\ReputationSignal;
 use App\Events\PetReunited;
 use App\Http\Controllers\Admin\QuickSightseeingReunionController;
 use App\Listeners\NudgeStaffAboutSightingReunion;
-use App\Models\AiCreditTransaction;
 use App\Models\FormSubmission;
 use App\Models\LostPet;
 use App\Models\PetSightseeing;
@@ -20,8 +19,6 @@ use App\Models\User;
 use App\Notifications\InAppNotification;
 use App\Notifications\SightingReunionPendingTelegram;
 use App\Services\QuickSighting\SightingReunionCredit;
-use App\Settings\AiCreditSettings;
-use App\Settings\QuickSightingSettings;
 use App\Utils\Enums\PostStatus;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Notification;
@@ -50,7 +47,6 @@ class SightingReunionCreditTest extends TestCase
         parent::setUp();
 
         Notification::fake();
-        AiCreditSettings::fake([...app(AiCreditSettings::class)->toArray(), 'sightingReunionRewardCredits' => 50]);
 
         $this->sighter = User::factory()->create();
         $this->staff = User::factory()->create();
@@ -104,7 +100,7 @@ class SightingReunionCreditTest extends TestCase
         return app(SightingReunionCredit::class);
     }
 
-    public function test_confirming_thanks_the_sighter_with_credits_paw_and_bell(): void
+    public function test_confirming_thanks_the_sighter_with_paw_and_bell(): void
     {
         $pair = $this->pair();
 
@@ -114,12 +110,6 @@ class SightingReunionCreditTest extends TestCase
         $this->assertSame($pair->lostPet->reunited_pet_id, $this->seenPet->reunited_pet_id);
         $this->assertSame(PostStatus::REUNITED->value, $this->seenPet->status);
 
-        $this->assertSame(50, (int) AiCreditTransaction::query()
-            ->where('subject_type', $this->seenPet->getMorphClass())
-            ->where('subject_id', $this->seenPet->id)
-            ->sum('amount'));
-        $this->assertSame(50, $this->sighter->fresh()->aiCreditWallet?->balance);
-
         $this->assertTrue(ReputationEvent::query()
             ->where('user_id', $this->sighter->id)
             ->where('signal', ReputationSignal::SightingReunited->value)
@@ -127,7 +117,8 @@ class SightingReunionCreditTest extends TestCase
             ->exists());
 
         Notification::assertSentTo($this->sighter, InAppNotification::class, fn (InAppNotification $notification): bool => $notification->notificationType === NotificationType::SightingFollowup
-            && str_contains($notification->body, '50 créditos'));
+            && str_contains($notification->body, 'huella de confianza')
+            && ! str_contains($notification->body, 'créditos'));
     }
 
     public function test_confirming_twice_rewards_once(): void
@@ -137,7 +128,10 @@ class SightingReunionCreditTest extends TestCase
         $this->credit()->confirm($this->quickSightseeing, $pair, $this->staff);
         $this->assertFalse($this->credit()->confirm($this->quickSightseeing->fresh(), $this->pair(), $this->staff));
 
-        $this->assertSame(1, AiCreditTransaction::query()->where('subject_type', $this->seenPet->getMorphClass())->where('subject_id', $this->seenPet->id)->count());
+        $this->assertSame($pair->lostPet->reunited_pet_id, $this->seenPet->fresh()->reunited_pet_id);
+        $followups = Notification::sent($this->sighter, InAppNotification::class)
+            ->filter(fn (InAppNotification $notification): bool => $notification->notificationType === NotificationType::SightingFollowup);
+        $this->assertCount(1, $followups);
     }
 
     public function test_a_lost_pet_that_is_not_reunited_cannot_be_credited(): void
@@ -157,23 +151,14 @@ class SightingReunionCreditTest extends TestCase
         $this->assertFalse($this->credit()->confirm($this->quickSightseeing, $other, $this->staff));
     }
 
-    public function test_with_reunion_credits_off_it_still_thanks_without_credits(): void
-    {
-        AiCreditSettings::fake([...app(AiCreditSettings::class)->toArray(), 'sightingReunionRewardCredits' => 0]);
-
-        $this->assertTrue($this->credit()->confirm($this->quickSightseeing, $this->pair(), $this->staff));
-
-        $this->assertSame(0, AiCreditTransaction::query()->where('subject_type', $this->seenPet->getMorphClass())->where('subject_id', $this->seenPet->id)->count());
-        Notification::assertSentTo($this->sighter, InAppNotification::class, fn (InAppNotification $notification): bool => ! str_contains($notification->body, 'créditos'));
-    }
-
     public function test_a_banned_sighter_gets_nothing(): void
     {
         $this->sighter->forceFill(['banned_at' => now()])->save();
 
         $this->assertTrue($this->credit()->confirm($this->quickSightseeing->fresh(), $this->pair(), $this->staff));
 
-        $this->assertSame(0, AiCreditTransaction::query()->where('subject_type', $this->seenPet->getMorphClass())->where('subject_id', $this->seenPet->id)->count());
+        $this->assertNotNull($this->seenPet->fresh()->reunited_pet_id);
+        $this->assertFalse(ReputationEvent::query()->where('user_id', $this->sighter->id)->exists());
         Notification::assertNothingSentTo($this->sighter);
     }
 
@@ -241,15 +226,5 @@ class SightingReunionCreditTest extends TestCase
         (new NudgeStaffAboutSightingReunion)->handle(new PetReunited(ReunitedPet::query()->findOrFail($pair->lostPet->reunited_pet_id), null, null, [$pair->lostPet]));
 
         Notification::assertSentOnDemandTimes(SightingReunionPendingTelegram::class, 0);
-    }
-
-    public function test_the_followup_names_the_reunion_credits_when_they_are_enforced(): void
-    {
-        QuickSightingSettings::fake(['liveFollowupV2' => true, 'delayMinutes' => 5]);
-        AiCreditSettings::fake([...app(AiCreditSettings::class)->toArray(), 'enforced' => true, 'sightingReunionRewardCredits' => 50]);
-
-        $this->actingAs($this->sighter)
-            ->get(route('submissions.complete', ['token' => $this->quickSightseeing->formSubmission->event_id]))
-            ->assertSee('Y te regalamos 50 créditos.');
     }
 }

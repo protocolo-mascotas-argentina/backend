@@ -4,8 +4,6 @@ namespace Tests\Feature;
 
 use App\Console\Commands\Support\SetupExtensionReviewAccount;
 use App\Models\User;
-use App\Services\AiCredits\AiConsentService;
-use App\Services\AiCredits\AiCreditLedger;
 use App\Services\PhotoLookup\ExtensionTokens;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
@@ -23,31 +21,23 @@ class SetupExtensionReviewAccountCommandTest extends TestCase
         $this->artisan('app:setup-extension-review-account', [
             'email' => 'Reviewer@Example.test',
             '--password' => 'secret-pass-123',
-            '--credits' => 30,
         ])->assertSuccessful();
 
         $user = User::query()->where('email', 'reviewer@example.test')->firstOrFail();
 
         $this->assertTrue($user->hasVerifiedEmail());
         $this->assertNotNull($user->terms_accepted_at);
-        $this->assertTrue(app(AiConsentService::class)->hasConsented($user));
-        $this->assertSame(30, app(AiCreditLedger::class)->balance($user));
         $this->assertTrue(Hash::check('secret-pass-123', $user->password));
         $this->assertFalse($user->roles()->exists());
     }
 
-    public function test_running_again_tops_up_credits_and_rotates_the_password(): void
+    public function test_running_again_keeps_one_account_and_rotates_the_password(): void
     {
-        $this->artisan('app:setup-extension-review-account', ['email' => 'reviewer@example.test', '--password' => 'first-pass-123', '--credits' => 30])->assertSuccessful();
+        $this->artisan('app:setup-extension-review-account', ['email' => 'reviewer@example.test', '--password' => 'first-pass-123'])->assertSuccessful();
+        $this->artisan('app:setup-extension-review-account', ['email' => 'reviewer@example.test', '--password' => 'second-pass-123'])->assertSuccessful();
 
         $user = User::query()->where('email', 'reviewer@example.test')->firstOrFail();
-        app(AiCreditLedger::class)->grant($user, 5, 'extra');
-
-        $this->artisan('app:setup-extension-review-account', ['email' => 'reviewer@example.test', '--password' => 'second-pass-123', '--credits' => 30])->assertSuccessful();
-
-        $user->refresh();
         $this->assertSame(1, User::query()->where('email', 'reviewer@example.test')->count());
-        $this->assertSame(35, app(AiCreditLedger::class)->balance($user));
         $this->assertTrue(Hash::check('second-pass-123', $user->password));
     }
 

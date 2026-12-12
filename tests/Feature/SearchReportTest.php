@@ -28,10 +28,10 @@ class SearchReportTest extends TestCase
 {
     use DatabaseTransactions;
 
-    public function test_the_owner_of_a_paid_post_asks_for_a_report_and_a_job_builds_it(): void
+    public function test_the_owner_asks_for_a_report_and_a_job_builds_it(): void
     {
         Queue::fake();
-        [$owner, $lostPet] = $this->paidCase();
+        [$owner, $lostPet] = $this->ownedCase();
 
         $this->actingAs($owner)
             ->post(route('pet.search-report.store', $lostPet->petable))
@@ -51,7 +51,7 @@ class SearchReportTest extends TestCase
     public function test_a_second_request_within_the_week_is_refused_and_builds_nothing(): void
     {
         Queue::fake();
-        [$owner, $lostPet] = $this->paidCase();
+        [$owner, $lostPet] = $this->ownedCase();
         SearchReport::factory()->built(daysAgo: 3)->create(['lost_pet_id' => $lostPet->id]);
 
         $this->actingAs($owner)
@@ -71,7 +71,7 @@ class SearchReportTest extends TestCase
     public function test_a_week_later_the_owner_may_ask_again(): void
     {
         Queue::fake();
-        [$owner, $lostPet] = $this->paidCase();
+        [$owner, $lostPet] = $this->ownedCase();
         SearchReport::factory()->built(daysAgo: 7)->create(['lost_pet_id' => $lostPet->id]);
 
         $this->actingAs($owner)
@@ -84,24 +84,9 @@ class SearchReportTest extends TestCase
         Queue::assertPushed(BuildSearchReportJob::class);
     }
 
-    public function test_free_posts_cannot_see_or_ask_for_a_report(): void
-    {
-        Queue::fake();
-        [$owner, $lostPet] = $this->paidCase();
-        $lostPet->update([]);
-
-        $this->actingAs($owner)->get(route('pet.search-report.show', $lostPet->petable))->assertForbidden();
-        $this->actingAs($owner)->post(route('pet.search-report.store', $lostPet->petable))->assertForbidden();
-
-        $lostPet->update([]);
-
-        $this->actingAs($owner)->post(route('pet.search-report.store', $lostPet->petable))->assertForbidden();
-        Queue::assertNothingPushed();
-    }
-
     public function test_only_the_owner_or_staff_may_follow_a_report_that_is_not_built_yet(): void
     {
-        [, $lostPet] = $this->paidCase();
+        [, $lostPet] = $this->ownedCase();
         SearchReport::factory()->create(['lost_pet_id' => $lostPet->id, 'requested_at' => now()]);
 
         $this->get(route('pet.search-report.show', $lostPet->petable))->assertRedirect(route('login'));
@@ -118,7 +103,7 @@ class SearchReportTest extends TestCase
     public function test_members_replay_a_built_report_read_only_and_without_comparison_links(): void
     {
         Queue::fake();
-        [, $lostPet] = $this->paidCase();
+        [, $lostPet] = $this->ownedCase();
         $report = SearchReport::factory()->built()->create(['lost_pet_id' => $lostPet->id]);
         $report->update(['snapshot' => [...$report->snapshot, 'finalists' => [['kind' => 'found', 'photo' => null, 'photo_score' => 80, 'trait_score' => 70, 'distance_km' => 2, 'days_after' => 1, 'url' => 'https://example.test/comparacion']]]]);
         $member = User::factory()->create();
@@ -139,7 +124,7 @@ class SearchReportTest extends TestCase
 
     public function test_the_landing_no_longer_offers_built_reports(): void
     {
-        [, $lostPet] = $this->paidCase();
+        [, $lostPet] = $this->ownedCase();
         $report = SearchReport::factory()->built(daysAgo: 1)->create(['lost_pet_id' => $lostPet->id]);
 
         $this->actingAs(User::factory()->create())->get(route('home'))->assertOk()
@@ -150,7 +135,7 @@ class SearchReportTest extends TestCase
 
     public function test_a_built_report_replays_the_case_with_links_kept_for_the_owner(): void
     {
-        [$owner, $lostPet] = $this->paidCase();
+        [$owner, $lostPet] = $this->ownedCase();
         $report = SearchReport::factory()->built()->create(['lost_pet_id' => $lostPet->id]);
         $report->update(['snapshot' => [...$report->snapshot, 'lost' => [...$report->snapshot['lost'], 'url' => 'https://example.test/ficha']]]);
 
@@ -168,7 +153,7 @@ class SearchReportTest extends TestCase
 
     public function test_the_job_builds_the_snapshot_up_to_today(): void
     {
-        [, $lostPet] = $this->paidCase();
+        [, $lostPet] = $this->ownedCase();
         $report = SearchReport::factory()->create(['lost_pet_id' => $lostPet->id, 'requested_at' => now()]);
 
         $builder = Mockery::mock(ShowcaseBuilder::class);
@@ -188,7 +173,7 @@ class SearchReportTest extends TestCase
 
     public function test_a_case_the_builder_cannot_use_records_why(): void
     {
-        [$owner, $lostPet] = $this->paidCase();
+        [$owner, $lostPet] = $this->ownedCase();
         $report = SearchReport::factory()->create(['lost_pet_id' => $lostPet->id, 'requested_at' => now()]);
 
         $builder = Mockery::mock(ShowcaseBuilder::class);
@@ -205,25 +190,20 @@ class SearchReportTest extends TestCase
             ->assertSee('No pudimos armar el último informe');
     }
 
-    public function test_the_profile_tile_is_enabled_only_for_paid_posts(): void
+    public function test_the_profile_tile_is_enabled_for_the_family(): void
     {
-        [$owner, $lostPet] = $this->paidCase();
+        [$owner, $lostPet] = $this->ownedCase();
         $this->actingAs($owner);
 
         $this->component(OwnerTools::class, ['pet' => $lostPet->petable, 'isOwner' => true, 'postStatus' => PostStatus::ACTIVE->value])
-            ->assertSee(route('pet.search-report.show', $lostPet->petable), false);
-
-        $lostPet->update([]);
-
-        $this->component(OwnerTools::class, ['pet' => $lostPet->petable->refresh(), 'isOwner' => true, 'postStatus' => PostStatus::ACTIVE->value])
             ->assertSee('Estado de la búsqueda')
-            ->assertSee('aria-disabled="true"', false)
-            ->assertDontSee(route('pet.search-report.show', $lostPet->petable), false);
+            ->assertSee(route('pet.search-report.show', $lostPet->petable), false)
+            ->assertDontSee('aria-disabled="true"', false);
     }
 
     public function test_strangers_do_not_get_the_tile(): void
     {
-        [, $lostPet] = $this->paidCase();
+        [, $lostPet] = $this->ownedCase();
         $this->actingAs(User::factory()->create());
 
         $this->component(OwnerTools::class, ['pet' => $lostPet->petable, 'isOwner' => false, 'postStatus' => PostStatus::ACTIVE->value])
@@ -233,7 +213,7 @@ class SearchReportTest extends TestCase
     /**
      * @return array{0: User, 1: LostPet}
      */
-    private function paidCase(): array
+    private function ownedCase(): array
     {
         $owner = User::factory()->create();
         $lostPet = LostPet::factory()->create([

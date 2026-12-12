@@ -4,17 +4,13 @@ namespace Tests\Feature;
 
 use App\Enums\PhotoLookupStatus;
 use App\Jobs\RunPhotoLookupJob;
-use App\Models\AiCreditTransaction;
 use App\Models\PhotoLookup;
 use App\Models\User;
-use App\Services\AiCredits\AiConsentService;
-use App\Services\AiCredits\AiCreditLedger;
 use App\Services\Extension\ExtensionAllowance;
 use App\Services\PhotoLookup\ExtensionTokens;
 use App\Services\PhotoLookup\PhotoLookupQuota;
 use App\Services\PhotoLookup\PhotoLookupRefused;
 use App\Services\PhotoLookup\StartPhotoLookup;
-use App\Settings\AiCreditSettings;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -41,8 +37,6 @@ class ExtensionFreeCreditsTest extends TestCase
             'biz.extension.daily_free_credits' => 6,
         ]);
 
-        $this->enforceCredits(false);
-
         Storage::fake(PhotoLookup::DISK);
         Permission::findOrCreate('system');
         Queue::fake();
@@ -59,7 +53,7 @@ class ExtensionFreeCreditsTest extends TestCase
 
         $lookup = PhotoLookup::query()->sole();
         $this->assertSame(ExtensionAllowance::KEY, $lookup->free_allowance);
-        Queue::assertPushed(RunPhotoLookupJob::class, fn (RunPhotoLookupJob $job): bool => $job->reservationId === null);
+        Queue::assertPushed(RunPhotoLookupJob::class, fn (RunPhotoLookupJob $job): bool => $job->lookup->is($lookup));
 
         $lookup->update(['status' => PhotoLookupStatus::Completed, 'completed_at' => now()]);
         $this->assertSame(2, app(PhotoLookupQuota::class)->remaining($user));
@@ -112,46 +106,6 @@ class ExtensionFreeCreditsTest extends TestCase
         $this->assertSame(6, app(ExtensionAllowance::class)->remaining($user));
     }
 
-    public function test_with_credits_enforced_a_free_credit_skips_the_wallet_but_consent_is_still_asked(): void
-    {
-        $this->enforceCredits(true);
-        $user = User::factory()->create();
-        Sanctum::actingAs($user, [ExtensionTokens::ABILITY]);
-
-        $this->postJson(route('api.extension.photo-lookups.store'), $this->payload())
-            ->assertStatus(402)
-            ->assertJsonPath('reason', 'needs_consent');
-        $this->assertSame(0, PhotoLookup::query()->count());
-
-        app(AiConsentService::class)->grant($user, null);
-        $transactions = AiCreditTransaction::query()->count();
-
-        $this->postJson(route('api.extension.photo-lookups.store'), $this->payload())->assertStatus(202);
-
-        $this->assertSame(ExtensionAllowance::KEY, PhotoLookup::query()->sole()->free_allowance);
-        $this->assertSame($transactions, AiCreditTransaction::query()->count());
-    }
-
-    public function test_with_credits_enforced_and_the_free_credits_spent_the_wallet_pays(): void
-    {
-        $this->enforceCredits(true);
-        $user = User::factory()->create();
-        app(AiConsentService::class)->grant($user, null);
-        PhotoLookup::factory()->for($user)->viaExtensionCredits()->completed()->count(6)->create();
-        Sanctum::actingAs($user, [ExtensionTokens::ABILITY]);
-
-        $this->postJson(route('api.extension.photo-lookups.store'), $this->payload())
-            ->assertStatus(402)
-            ->assertJsonPath('reason', 'needs_credits');
-
-        app(AiCreditLedger::class)->grant($user, 10, 'test');
-
-        $this->postJson(route('api.extension.photo-lookups.store'), $this->payload())->assertStatus(202);
-
-        $this->assertNull(PhotoLookup::query()->latest('id')->first()->free_allowance);
-        Queue::assertPushed(RunPhotoLookupJob::class, fn (RunPhotoLookupJob $job): bool => $job->reservationId !== null);
-    }
-
     public function test_the_account_reports_todays_free_credits(): void
     {
         $user = User::factory()->create();
@@ -161,14 +115,6 @@ class ExtensionFreeCreditsTest extends TestCase
         $this->getJson(route('api.extension.account'))
             ->assertOk()
             ->assertJsonPath('free_credits', ['daily' => 6, 'remaining' => 4]);
-    }
-
-    private function enforceCredits(bool $enforced): void
-    {
-        $settings = app(AiCreditSettings::class);
-        $settings->enforced = $enforced;
-        $settings->pricePhotoLookup = 3;
-        $settings->save();
     }
 
     /**

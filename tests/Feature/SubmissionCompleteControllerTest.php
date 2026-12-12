@@ -51,25 +51,11 @@ class SubmissionCompleteControllerTest extends TestCase
         $response = $this->get(route('submissions.complete', ['token' => $formSubmission->event_id]));
 
         $response->assertOk();
-        $response->assertViewIs('submissions.payment.index');
+        $response->assertViewIs('submissions.lost.index');
         $response->assertSee('Tu aviso ya está publicado');
         $response->assertSee('Agendá nuestro WhatsApp Oficial');
         $response->assertDontSee('Activar Publicación');
         $response->assertDontSee('todavía no es visible');
-    }
-
-    public function test_lost_pet_submission_offers_the_extras_as_optional(): void
-    {
-        $formSubmission = FormSubmission::factory()->create([
-            'type' => FormType::LOST_DOG->value,
-        ]);
-
-        $response = $this->get(route('submissions.complete', ['token' => $formSubmission->event_id]));
-
-        $response->assertOk();
-        $response->assertSee('Extras de tu aviso');
-        $response->assertSee('desde=completado', false);
-        $response->assertDontSee('más chances');
     }
 
     public function test_a_legacy_submission_that_picked_paid_benefits_is_not_asked_to_pay(): void

@@ -3,10 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\GeoCodeLocation;
-use App\Enums\OrderStatus;
-use App\Events\OrderPaid;
 use App\Models\LostPet;
-use App\Models\Order;
 use App\Models\Pet;
 use App\Models\PetCredential;
 use App\Models\User;
@@ -14,7 +11,6 @@ use App\Services\Process\ProcessCredential;
 use App\Utils\Enums\CoatPattern;
 use App\Utils\Enums\EarType;
 use App\Utils\Enums\TailType;
-use Database\Seeders\ServiceProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -41,7 +37,6 @@ class CredentialIdentificationDetailTest extends TestCase
 
         $this->fakeRecaptcha();
         Mail::fake();
-        $this->seed(ServiceProductSeeder::class);
 
         $geocoder = Mockery::mock(GeoCodeLocation::class);
         $geocoder->shouldReceive('execute')->andReturn([]);
@@ -136,10 +131,6 @@ class CredentialIdentificationDetailTest extends TestCase
             ],
         ]))->assertOk();
 
-        $order = Order::query()->firstOrFail();
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-        OrderPaid::dispatch($order);
-
         $media = PetCredential::query()->firstOrFail()->petable->getMedia('photos');
 
         $this->assertCount(4, $media);
@@ -161,10 +152,6 @@ class CredentialIdentificationDetailTest extends TestCase
             'event_id' => $eventId,
             'pet_date_of_birth' => '2019-07-14',
         ]))->assertOk();
-
-        $order = Order::query()->firstOrFail();
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-        OrderPaid::dispatch($order);
 
         $pet = PetCredential::query()->firstOrFail()->petable;
 
@@ -189,10 +176,6 @@ class CredentialIdentificationDetailTest extends TestCase
             'pet_weight_kg' => 18.4,
             'pet_height_cm' => 52,
         ]))->assertOk();
-
-        $order = Order::query()->firstOrFail();
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-        OrderPaid::dispatch($order);
 
         $pet = PetCredential::query()->firstOrFail()->petable;
 
@@ -223,10 +206,6 @@ class CredentialIdentificationDetailTest extends TestCase
             'health_book_number' => 'LS-4512',
             'rabies_vaccinated_at' => '2026-03-02',
         ]))->assertOk();
-
-        $order = Order::query()->firstOrFail();
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-        OrderPaid::dispatch($order);
 
         $credential = PetCredential::query()->firstOrFail();
 
@@ -265,10 +244,6 @@ class CredentialIdentificationDetailTest extends TestCase
             'pet_tail_type' => TailType::Enroscada->value,
             'pet_date_of_birth' => '2018-01-20',
         ]))->assertOk();
-
-        $order = Order::query()->firstOrFail();
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-        OrderPaid::dispatch($order);
 
         $pet->refresh();
 
@@ -330,10 +305,6 @@ class CredentialIdentificationDetailTest extends TestCase
             'pet_eyes_color' => '#4A90D9',
             'pet_eyes_color_2' => '#5A3C28',
         ]))->assertOk();
-
-        $order = Order::query()->firstOrFail();
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-        OrderPaid::dispatch($order);
 
         $pet = PetCredential::query()->firstOrFail()->petable;
 

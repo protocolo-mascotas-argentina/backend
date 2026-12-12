@@ -2,10 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Enums\OrderStatus;
 use App\Models\FoundPet;
 use App\Models\LostPet;
-use App\Models\Order;
 use App\Models\PetComparison;
 use App\Models\ReunitedPet;
 use App\Models\SeenPet;
@@ -204,17 +202,6 @@ class DashboardRootPanelTest extends TestCase
         $this->assertSame(6, array_sum(array_column($growth, 'value')));
     }
 
-    public function test_pending_orders_count_both_waiting_states(): void
-    {
-        $user = $this->root();
-
-        Order::factory()->create(['status' => OrderStatus::Pending->value]);
-        Order::factory()->create(['status' => OrderStatus::TransferPending->value]);
-        Order::factory()->create(['status' => OrderStatus::Paid->value]);
-
-        $this->assertSame(2, $this->actingAs($user)->get(route('dashboard'))->viewData('pendingOrders'));
-    }
-
     public function test_the_panel_renders_on_an_empty_platform(): void
     {
         $user = $this->root();
@@ -223,7 +210,6 @@ class DashboardRootPanelTest extends TestCase
 
         $this->assertSame([], $response->viewData('failedJobs'));
         $this->assertSame(0, $response->viewData('failedJobsCount'));
-        $this->assertSame(0, $response->viewData('pendingOrders'));
         $this->assertCount(8, $response->viewData('growth'));
     }
 }

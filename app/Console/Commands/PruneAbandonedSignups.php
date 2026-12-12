@@ -26,11 +26,11 @@ class PruneAbandonedSignups extends Command
      *
      * @var list<string>
      */
-    private const array OWNED_TABLES = ['lost_pets', 'found_pets', 'seen_pets', 'form_submissions', 'orders', 'messages', 'comments'];
+    private const array OWNED_TABLES = ['lost_pets', 'found_pets', 'seen_pets', 'form_submissions', 'messages', 'comments'];
 
     /**
      * An account that never confirmed its e-mail and never published is only
-     * a row after a while. Anything it owns (a post, a form, an order, a
+     * a row after a while. Anything it owns (a post, a form, a
      * message) keeps it. These are not banned, so nothing goes on the ban list.
      */
     public function handle(DeleteAccountService $deleteAccountService): int

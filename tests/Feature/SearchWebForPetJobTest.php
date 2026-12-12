@@ -8,7 +8,6 @@ use App\Enums\WebSearchRunStatus;
 use App\Jobs\SearchWebForPetJob;
 use App\Models\LostPet;
 use App\Models\User;
-use App\Services\AiCredits\AiGate;
 use App\Services\WebSearch\FindPetOnWebService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Laravel\Ai\Exceptions\RateLimitedException;
@@ -32,7 +31,7 @@ class SearchWebForPetJobTest extends TestCase
 
         $post = LostPet::factory()->create();
 
-        (new SearchWebForPetJob($post, WebSearchIntent::Origin))->handle(app(FindPetOnWebService::class), app(AiGate::class));
+        (new SearchWebForPetJob($post, WebSearchIntent::Origin))->handle(app(FindPetOnWebService::class));
 
         $this->assertNotNull($post->scheduleFor(WebSearchIntent::Origin)->fresh()->last_run_at);
         $this->assertDatabaseHas('web_search_runs', [
@@ -53,7 +52,7 @@ class SearchWebForPetJobTest extends TestCase
         $service = $this->createStub(FindPetOnWebService::class);
         $service->method('run')->willThrowException(new \RuntimeException('agent boom'));
 
-        (new SearchWebForPetJob($post, WebSearchIntent::SeenMatch, 'manual', $admin->id))->handle($service, app(AiGate::class));
+        (new SearchWebForPetJob($post, WebSearchIntent::SeenMatch, 'manual', $admin->id))->handle($service);
 
         $this->assertNotNull($post->scheduleFor(WebSearchIntent::SeenMatch)->fresh()->last_run_at);
         $this->assertDatabaseHas('web_search_runs', [
@@ -75,7 +74,7 @@ class SearchWebForPetJobTest extends TestCase
         $service->method('run')->willThrowException(RateLimitedException::forProvider('openai'));
 
         try {
-            (new SearchWebForPetJob($post, WebSearchIntent::Origin))->handle($service, app(AiGate::class));
+            (new SearchWebForPetJob($post, WebSearchIntent::Origin))->handle($service);
             $this->fail('Expected RateLimitedException to bubble up so the worker retries.');
         } catch (RateLimitedException) {
             // expected: job rethrows to be released with backoff
@@ -93,7 +92,7 @@ class SearchWebForPetJobTest extends TestCase
         $service = $this->createStub(FindPetOnWebService::class);
         $service->method('run')->willThrowException(RateLimitedException::forProvider('openai'));
 
-        (new SearchWebForPetJob($post, WebSearchIntent::Origin))->handle($service, app(AiGate::class));
+        (new SearchWebForPetJob($post, WebSearchIntent::Origin))->handle($service);
 
         $this->assertNotNull($post->scheduleFor(WebSearchIntent::Origin)->fresh()->last_run_at);
         $this->assertDatabaseHas('web_search_runs', [

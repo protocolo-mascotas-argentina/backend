@@ -88,7 +88,7 @@ class VelitaDisplayAndNoticesTest extends TestCase
         $this->assertCount(1, $this->velitaTitles($post->user));
     }
 
-    public function test_no_email_without_paid_notifications_and_never_for_found_posts(): void
+    public function test_lost_posts_email_their_holder_and_found_posts_never_do(): void
     {
         Mail::fake();
         $lost = $this->lostPost();
@@ -98,7 +98,8 @@ class VelitaDisplayAndNoticesTest extends TestCase
 
         $this->assertSame(2, app(NotifyDarkCases::class)->handle());
 
-        Mail::assertNothingQueued();
+        Mail::assertQueued(VelitasWentOut::class, 1);
+        Mail::assertQueued(VelitasWentOut::class, fn (VelitasWentOut $mail): bool => $mail->hasTo($lost->user->email));
         $this->assertCount(1, $this->velitaTitles($found->user));
     }
 

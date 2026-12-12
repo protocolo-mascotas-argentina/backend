@@ -46,12 +46,4 @@ class PetWallTileTest extends TestCase
 
         $this->assertNull((new PetWallTile($post))->recency());
     }
-
-    public function test_a_boosted_post_omits_the_recency_badge(): void
-    {
-        $post = (new LostPet)->forceFill(['lost_at' => now()]);
-        $post->setAttribute('_boosted', true);
-
-        $this->assertNull((new PetWallTile($post))->recency());
-    }
 }

@@ -376,7 +376,7 @@ class AgentPetMatchTest extends TestCase
         $spec = json_decode((string) file_get_contents(public_path('api/v1/openapi.json')), true, flags: JSON_THROW_ON_ERROR);
 
         $routes = collect(app('router')->getRoutes()->getRoutesByName())
-            ->filter(fn ($route, string $name): bool => str_starts_with($name, 'api.v1.'))
+            ->filter(fn ($route, string $name): bool => str_starts_with($name, 'api.v1.') && ! str_starts_with($name, 'api.v1.app-'))
             ->map(fn ($route): string => '/'.str_replace(['api/v1/', '{pet}'], ['', '{id}'], $route->uri()))
             ->sort()->values()->all();
 

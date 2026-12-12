@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\Inbox\Inbox;
 use App\Utils\Enums\PostStatus;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\TestCase;
 
@@ -124,18 +123,6 @@ class PetProfileRedesignAlertsTest extends TestCase
             ->assertViewIs('pets.v2.show')
             ->assertDontSee('Activación pendiente')
             ->assertDontSee('blur-[12px]', false);
-    }
-
-    public function test_owner_of_a_live_post_is_offered_the_extras(): void
-    {
-        $owner = User::factory()->create();
-        $pet = $this->makeLostPet(['user_id' => $owner->id]);
-
-        $this->actingAs($owner)
-            ->get(route('pet.profile', $pet))
-            ->assertOk()
-            ->assertSee('Extras de tu aviso')
-            ->assertSee(route('pet.extras.show', [$pet, 'desde' => 'perfil']), false);
     }
 
     public function test_visitors_are_not_offered_the_extras(): void

@@ -19,8 +19,7 @@ use Illuminate\Support\Facades\Mail;
  * email a day later only if size or colour still are, since without them the
  * matching engine cannot compare the post at all.
  *
- * Emails go to the holder only (co-managers get the bell), and a lost post's
- * need its essentials grant, like every other automated lost-post email.
+ * Emails go to the holder only (co-managers get the bell).
  */
 class PostCompletionReminders
 {

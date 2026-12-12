@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services\Process;
 
-use App\Actions\CreateSubscriptionPreapproval;
 use App\Actions\FinalizePaymentPreference;
 use App\Actions\GeoCodeLocation;
 use App\Jobs\CompletePetAttributesJob;
@@ -341,66 +340,5 @@ class ProcessLostDogTest extends TestCase
 
         $orders = $pet->getMedia('photos')->pluck('custom_properties.order')->all();
         $this->assertEquals([1, 2, 3], array_values(array_filter($orders, fn ($o) => $o !== null)));
-    }
-
-    public function test_a_submission_that_asked_for_a_subscription_is_published_for_free_instead(): void
-    {
-        $mockGeoCodeLocation = Mockery::mock(GeoCodeLocation::class);
-        $mockGeoCodeLocation->shouldReceive('execute')->andReturn([]);
-        $this->app->instance(GeoCodeLocation::class, $mockGeoCodeLocation);
-
-        Queue::fake();
-
-        $mockSubscription = Mockery::mock(CreateSubscriptionPreapproval::class);
-        $mockSubscription->shouldNotReceive('execute');
-        $mockSubscription->shouldNotReceive('prepareAndSave');
-        $this->app->instance(CreateSubscriptionPreapproval::class, $mockSubscription);
-
-        $payload = json_encode([
-            'event_id' => '20260415-LD-subscriptionRouteT',
-            'contact_name' => 'Test User',
-            'contact_phone' => '+5491155551234',
-            'contact_phone_confirmation' => '+5491155551234',
-            'contact_email' => null,
-            'contact_email_confirmation' => null,
-            'pet_name' => 'Luna',
-            'pet_breed' => 'mestizo',
-            'pet_gender' => 'F',
-            'pet_age_estimate' => 'A',
-            'pet_size' => '2',
-            'pet_colors' => 'negro',
-            'day' => '14',
-            'month' => '4',
-            'year' => '2026',
-            'location_state' => 'Buenos Aires',
-            'location_city' => 'CABA',
-            'location_postal_code' => '1425',
-            'location_zone' => 'Palermo',
-            'location_street' => 'Honduras',
-            'location_number' => '4000',
-            'location_extra' => null,
-            'link_instagram' => null,
-            'link_facebook' => null,
-            'link_other' => null,
-            'payment_plan' => 'subscription',
-        ]);
-
-        $formSubmission = FormSubmission::updateOrCreate(
-            ['event_id' => '20260415-LD-subscriptionRouteT'],
-            ['type' => 'LD', 'form_id' => 'lost-dog-v1', 'payload' => $payload]
-        );
-
-        resolve(ProcessLostDog::class)->execute($formSubmission);
-
-        $post = $formSubmission->refresh()->reportable;
-        $this->assertInstanceOf(LostPet::class, $post);
-        $this->assertSame('F', $post->plan);
-        $this->assertSame(0, $post->contribution_amount);
-        $this->assertNotNull($post->paid_at);
-        $this->assertNotNull($post->published_at);
-        $this->assertFalse($post->isPendingPayment());
-        $this->assertTrue($post->isLive());
-        $this->assertTrue($post->hasEmailEssentials());
-        $this->assertNull($post->mp_preapproval_id);
     }
 }

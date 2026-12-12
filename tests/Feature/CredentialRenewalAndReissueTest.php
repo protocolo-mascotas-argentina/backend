@@ -2,12 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Enums\OrderStatus;
-use App\Enums\ServiceProductCode;
-use App\Events\OrderPaid;
 use App\Http\Controllers\CredentialReissueController;
 use App\Http\Controllers\CredentialRenewalController;
-use App\Models\Order;
 use App\Models\Pet;
 use App\Models\PetCredential;
 use App\Models\PetCredentialRevision;
@@ -15,7 +11,6 @@ use App\Models\User;
 use App\Services\Credential\CredentialIssuer;
 use App\Utils\Enums\CredentialPlan;
 use App\Utils\Enums\CredentialStatus;
-use Database\Seeders\ServiceProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -34,7 +29,6 @@ class CredentialRenewalAndReissueTest extends TestCase
 
         Mail::fake();
 
-        $this->seed(ServiceProductSeeder::class);
     }
 
     private function ownedCredential(User $owner, array $overrides = []): PetCredential
@@ -58,11 +52,7 @@ class CredentialRenewalAndReissueTest extends TestCase
         $this->actingAs($owner)->post(
             route('credential.renew.store', ['petCredential' => $credential->token]),
             ['plan' => CredentialPlan::Annual->value]
-        )->assertRedirect();
-
-        $order = Order::query()->firstOrFail();
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-        OrderPaid::dispatch($order);
+        )->assertRedirect(route('pet.credential', ['petCredential' => $credential->token]));
 
         $credential->refresh();
 
@@ -121,50 +111,9 @@ class CredentialRenewalAndReissueTest extends TestCase
 
         $this->assertSame('Llegó a casa un martes de lluvia.', $credential->story);
         $this->assertSame(1, $credential->version);
-        $this->assertSame(0, Order::query()->count());
     }
 
-    public function test_the_first_correction_inside_the_window_costs_nothing(): void
-    {
-        $owner = User::factory()->create(['email_verified_at' => now()]);
-        $credential = $this->ownedCredential($owner, [
-            'pet_name' => 'Roco',
-            'registered_at' => now()->subDays(3),
-        ]);
-
-        $this->actingAs($owner)->put(
-            route('credential.update', ['petCredential' => $credential->token]),
-            ['pet_name' => 'Rocco']
-        )->assertRedirect();
-
-        $credential->refresh();
-
-        $this->assertSame('Rocco', $credential->pet_name);
-        $this->assertSame(2, $credential->version);
-        $this->assertNotNull($credential->free_correction_used_at);
-        $this->assertSame(0, Order::query()->count());
-        $this->assertTrue(PetCredentialRevision::query()->firstOrFail()->fee_waived);
-    }
-
-    public function test_the_second_correction_is_charged_for(): void
-    {
-        $owner = User::factory()->create(['email_verified_at' => now()]);
-        $credential = $this->ownedCredential($owner, [
-            'pet_name' => 'Roco',
-            'registered_at' => now()->subDays(3),
-            'free_correction_used_at' => now()->subDay(),
-        ]);
-
-        $this->actingAs($owner)->put(
-            route('credential.update', ['petCredential' => $credential->token]),
-            ['pet_name' => 'Rocco']
-        )->assertRedirect();
-
-        $this->assertSame('Roco', $credential->refresh()->pet_name);
-        $this->assertSame(4500 * 100, Order::query()->firstOrFail()->total_cents);
-    }
-
-    public function test_identity_edits_wait_for_a_paid_reissue_once_the_window_closed(): void
+    public function test_identity_corrections_are_free_and_reissue_the_card_at_once(): void
     {
         $owner = User::factory()->create(['email_verified_at' => now()]);
         $credential = $this->ownedCredential($owner, [
@@ -177,81 +126,18 @@ class CredentialRenewalAndReissueTest extends TestCase
             ['pet_name' => 'Rocco']
         )->assertRedirect();
 
-        $this->assertSame('Roco', $credential->refresh()->pet_name);
-
-        $order = Order::query()->firstOrFail();
-        $this->assertSame(4500 * 100, $order->total_cents);
-
-        $order->update(['status' => OrderStatus::Paid, 'paid_at' => now()]);
-        OrderPaid::dispatch($order);
-
         $credential->refresh();
 
         $this->assertSame('Rocco', $credential->pet_name);
         $this->assertSame(2, $credential->version);
         $this->assertSame('Rocco', $credential->petable->name);
 
-        $revision = PetCredentialRevision::query()->firstOrFail();
+        $revision = PetCredentialRevision::query()->sole();
         $this->assertSame(1, $revision->version);
         $this->assertSame('Roco', $revision->snapshot['pet_name']);
     }
 
-    public function test_renewing_costs_less_than_issuing(): void
-    {
-        $owner = User::factory()->create(['email_verified_at' => now()]);
-        $credential = $this->ownedCredential($owner);
-
-        $this->actingAs($owner)->post(
-            route('credential.renew.store', ['petCredential' => $credential->token]),
-            ['plan' => CredentialPlan::Annual->value]
-        )->assertRedirect();
-
-        $order = Order::query()->firstOrFail();
-
-        $this->assertSame(7500 * 100, $order->total_cents);
-        $this->assertSame(
-            ServiceProductCode::CredentialRenewal1y->value,
-            $order->items()->firstOrFail()->code
-        );
-    }
-
-    public function test_a_second_pet_of_the_same_family_pays_less(): void
-    {
-        $owner = User::factory()->create(['email_verified_at' => now()]);
-
-        $this->ownedCredential($owner);
-        $second = $this->ownedCredential($owner);
-
-        $this->actingAs($owner)->post(
-            route('credential.renew.store', ['petCredential' => $second->token]),
-            ['plan' => CredentialPlan::Annual->value]
-        )->assertRedirect();
-
-        $order = Order::query()->firstOrFail();
-
-        $this->assertSame(7500 * 100, $order->subtotal_cents);
-        $this->assertSame(3750 * 100, $order->discount_cents);
-        $this->assertSame(3750 * 100, $order->total_cents);
-        $this->assertSame(50, $order->meta['additional_pet_discount_percent']);
-    }
-
-    public function test_the_first_pet_of_a_family_pays_full_price(): void
-    {
-        $owner = User::factory()->create(['email_verified_at' => now()]);
-        $credential = $this->ownedCredential($owner);
-
-        $this->actingAs($owner)->post(
-            route('credential.renew.store', ['petCredential' => $credential->token]),
-            ['plan' => CredentialPlan::Annual->value]
-        )->assertRedirect();
-
-        $order = Order::query()->firstOrFail();
-
-        $this->assertSame(0, $order->discount_cents);
-        $this->assertSame(7500 * 100, $order->total_cents);
-    }
-
-    public function test_an_operator_can_correct_a_card_without_charging_for_it(): void
+    public function test_an_operator_correction_keeps_the_reason_on_record(): void
     {
         $owner = User::factory()->create(['email_verified_at' => now()]);
         $credential = $this->ownedCredential($owner, ['pet_name' => 'Roco']);
@@ -260,13 +146,11 @@ class CredentialRenewalAndReissueTest extends TestCase
             credential: $credential,
             changes: ['pet_name' => 'Rocco'],
             reason: 'Error de transcripción nuestro',
-            feeWaived: true,
         );
 
         $credential->refresh();
 
         $this->assertSame('Rocco', $credential->pet_name);
-        $this->assertTrue(PetCredentialRevision::query()->firstOrFail()->fee_waived);
-        $this->assertSame(0, Order::query()->count());
+        $this->assertSame('Error de transcripción nuestro', PetCredentialRevision::query()->sole()->reason);
     }
 }

@@ -186,26 +186,6 @@ class AutoRenewPostsMiddlewareTest extends TestCase
         $this->assertTrue($lostPet->auto_renewed_at->gt(now()->subMinute()));
     }
 
-    public function test_does_not_auto_renew_post_requiring_paid_reactivation(): void
-    {
-        $user = User::factory()->create();
-        $lostPet = $this->createLostPetForUser($user, [
-            'expires_at' => now()->subDays(4),
-            'auto_renewed_at' => null,
-        ]);
-
-        $this->assertTrue($lostPet->requiresPaidReactivation());
-
-        $originalExpiresAt = $lostPet->expires_at->copy();
-
-        $this->actingAs($user)->get('/');
-
-        $lostPet->refresh();
-
-        $this->assertEquals($originalExpiresAt->format('Y-m-d'), $lostPet->expires_at->format('Y-m-d'));
-        $this->assertNull($lostPet->auto_renewed_at);
-    }
-
     public function test_does_not_auto_renew_non_active_posts(): void
     {
         $user = User::factory()->create();

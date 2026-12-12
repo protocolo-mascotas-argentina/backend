@@ -16,7 +16,6 @@ use App\Services\Media\MediaClassification;
 use App\Services\PhotoLookup\ExtensionTokens;
 use App\Services\PhotoLookup\PhotoLookupResultCards;
 use App\Services\PhotoLookup\StartPhotoLookup;
-use App\Settings\AiCreditSettings;
 use App\Utils\Enums\Gender;
 use App\Utils\Enums\PostStatus;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -47,10 +46,6 @@ class ExtensionPhotoLookupTest extends TestCase
             'biz.photo_lookup.monthly_limit' => 2,
             'biz.photo_lookup.max_images' => 3,
         ]);
-
-        $settings = app(AiCreditSettings::class);
-        $settings->enforced = false;
-        $settings->save();
 
         Storage::fake(PhotoLookup::DISK);
         Permission::findOrCreate('system');

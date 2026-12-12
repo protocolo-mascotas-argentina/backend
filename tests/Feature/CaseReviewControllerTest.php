@@ -84,7 +84,7 @@ class CaseReviewControllerTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson(route('pet.case-review.slides', $lostPet->petable))->assertForbidden();
     }
 
-    public function test_a_family_asks_for_one_run_a_day_and_only_paid_posts_spend(): void
+    public function test_a_family_asks_for_one_run_a_day_and_it_spends(): void
     {
         Queue::fake();
         $lostPet = $this->lostCase();
@@ -95,7 +95,7 @@ class CaseReviewControllerTest extends TestCase
 
         $run = CaseReviewRun::query()->where('lost_pet_id', $lostPet->id)->sole();
         $this->assertSame(CaseReviewRunStatus::Building, $run->status);
-        Queue::assertPushed(BuildCaseReviewJob::class, fn (BuildCaseReviewJob $job): bool => $job->run->is($run) && $job->spend === false);
+        Queue::assertPushed(BuildCaseReviewJob::class, fn (BuildCaseReviewJob $job): bool => $job->run->is($run) && $job->spend === true);
 
         $run->update(['status' => CaseReviewRunStatus::Ready]);
 

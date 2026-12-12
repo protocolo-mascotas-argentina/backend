@@ -162,16 +162,6 @@ class SighterVerdictTest extends TestCase
         });
     }
 
-    public function test_no_email_without_the_essentials_grant(): void
-    {
-        $pair = $this->pair(lostPet: LostPet::factory()->create(['status' => PostStatus::ACTIVE->value]));
-
-        $this->answer($pair, ['answer' => 'yes'])->assertOk();
-
-        Mail::assertNotSent(SighterSaysThisIsIt::class);
-        Notification::assertSentTo($pair->lostPet->user, InAppNotification::class);
-    }
-
     public function test_not_it_is_kept_without_alerting_anyone(): void
     {
         $pair = $this->pair();

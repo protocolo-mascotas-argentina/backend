@@ -89,7 +89,7 @@ class DashboardMenuTest extends TestCase
 
         $urls = $this->urlsOf(app(DashboardMenu::class)->for(DashboardPersona::Root, $user));
 
-        $this->assertContains(route('admin.orders.index'), $urls, 'El soporte administra pedidos.');
+        $this->assertContains(route('admin.reunited.index'), $urls, 'El soporte ve los reencuentros.');
         $this->assertNotContains(route('admin.matching.index'), $urls, 'El soporte no tiene permiso "system".');
         $this->assertNotContains(route('admin.orphaned-uploads.index'), $urls, 'El soporte no tiene el rol root.');
     }

@@ -37,7 +37,6 @@ class AuthScreensLayoutTest extends TestCase
         $response->assertSee('Volver al inicio');
         $response->assertSee(route('terms'), false);
         $response->assertSee(route('privacy'), false);
-        $response->assertSee(route('withdrawal.create'), false);
         $response->assertDontSee('misionmascota-logo-landing.png', false);
         $response->assertDontSee('id="mobile-menu"', false);
         $response->assertDontSee('dui-footer', false);

@@ -27,6 +27,7 @@
         <!-- The default stack sends to rollbar, which has no token here: any log line would blow up the request. -->
         <env name="LOG_CHANNEL" value="single"/>
         <env name="MAIL_MAILER" value="array"/>
+        <env name="MEIDAM_CANONICAL_URL" value="https://misionmascota.org"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="POSTER_SEO_AUTO" value="false"/>
         <env name="RECAPTCHA_ENABLED" value="true"/>

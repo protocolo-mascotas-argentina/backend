@@ -23,7 +23,7 @@ use Throwable;
 /**
  * The sighter's "¡es este!" / "no es" on the lost look-alikes of the animal
  * they saw. A "¡es este!" alerts the lost family (bell to everyone running the
- * post, email to the holder under the essentials grant, never with contact
+ * post, email to the holder, never with contact
  * details) and the team, once per pair. With consent it also opens the
  * sighter's contact to that family through the contact unlock gate.
  *

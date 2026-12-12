@@ -16,7 +16,7 @@ class PetProfileShopWidgetTest extends TestCase
 {
     use DatabaseTransactions;
 
-    public function test_lost_pet_profile_displays_shop_widget(): void
+    public function test_lost_pet_profile_links_the_tracking_app_without_a_shop(): void
     {
         $pet = Pet::factory()->create();
         LostPet::factory()->create([
@@ -33,11 +33,10 @@ class PetProfileShopWidgetTest extends TestCase
             ->assertViewHas('ownerToolsCount', 2)
             ->assertSee('App de Seguimiento')
             ->assertSee(route('seguimiento.pet', ['petId' => $pet->id]), false)
-            ->assertSee('Tienda Solidaria')
-            ->assertSee(route('store.shop.index'), false);
+            ->assertDontSee('Tienda Solidaria');
     }
 
-    public function test_found_pet_profile_displays_shop_widget(): void
+    public function test_found_pet_profile_links_the_tracking_app_without_a_shop(): void
     {
         $pet = Pet::factory()->create();
         FoundPet::factory()->create([
@@ -53,11 +52,10 @@ class PetProfileShopWidgetTest extends TestCase
             ->assertViewHas('ownerToolsCount', 0)
             ->assertSee('App de Seguimiento')
             ->assertSee(route('seguimiento.pet', ['petId' => $pet->id]), false)
-            ->assertSee('Tienda Solidaria')
-            ->assertSee(route('store.shop.index'), false);
+            ->assertDontSee('Tienda Solidaria');
     }
 
-    public function test_seen_pet_profile_displays_shop_widget(): void
+    public function test_seen_pet_profile_links_the_tracking_app_without_a_shop(): void
     {
         $pet = Pet::factory()->create();
         SeenPet::factory()->create([
@@ -73,7 +71,6 @@ class PetProfileShopWidgetTest extends TestCase
             ->assertViewHas('ownerToolsCount', 0)
             ->assertSee('App de Seguimiento')
             ->assertSee(route('seguimiento.pet', ['petId' => $pet->id]), false)
-            ->assertSee('Tienda Solidaria')
-            ->assertSee(route('store.shop.index'), false);
+            ->assertDontSee('Tienda Solidaria');
     }
 }

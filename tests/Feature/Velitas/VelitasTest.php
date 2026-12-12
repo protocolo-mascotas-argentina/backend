@@ -183,19 +183,6 @@ class VelitasTest extends TestCase
         $this->assertTrue($post->expires_at->isFuture());
     }
 
-    public function test_a_post_that_needs_a_paid_reactivation_is_sent_to_the_extras_page(): void
-    {
-        $post = $this->lostPost([
-            'status' => PostStatus::EXPIRED->value,
-            'expires_at' => now()->subDays(10),
-        ]);
-
-        $this->light($post->user, $post)
-            ->assertRedirect(route('pet.extras.show', [$post->petable_id, 'desde' => 'velita']));
-
-        $this->assertSame(0, PostVelita::query()->count());
-    }
-
     public function test_closed_cases_take_no_velitas(): void
     {
         $post = $this->lostPost(['status' => PostStatus::REUNITED->value]);
@@ -257,6 +244,6 @@ class VelitasTest extends TestCase
         $this->assertSame(RenewalVerdict::StillCurrent, $eligibility->verdict($this->lostPost(['expires_at' => now()->addDays(20)])));
         $this->assertSame(RenewalVerdict::Renewable, $eligibility->verdict($this->lostPost(['expires_at' => now()->addDays(5)])));
         $this->assertSame(RenewalVerdict::Reunited, $eligibility->verdict($this->lostPost(['status' => PostStatus::REUNITED->value])));
-        $this->assertSame(RenewalVerdict::NeedsPayment, $eligibility->verdict($this->lostPost(['expires_at' => now()->subDays(10)])));
+        $this->assertSame(RenewalVerdict::Renewable, $eligibility->verdict($this->lostPost(['expires_at' => now()->subDays(10)])));
     }
 }

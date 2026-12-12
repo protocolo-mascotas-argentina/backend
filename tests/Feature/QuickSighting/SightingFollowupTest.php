@@ -15,7 +15,6 @@ use App\Notifications\InAppNotification;
 use App\Notifications\QuickSightingDelayedTelegram;
 use App\Services\QuickSighting\SightingFollowup;
 use App\Services\QuickSighting\SightingFunnel;
-use App\Settings\AiCreditSettings;
 use App\Settings\MatchingSettings;
 use App\Settings\QuickSightingSettings;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -135,23 +134,13 @@ class SightingFollowupTest extends TestCase
         $this->assertSame([QuickSightingFunnelStep::PageOpened->value], $this->recordedSteps($quickSightseeing));
     }
 
-    public function test_page_leads_with_recognition_and_hides_free_credits(): void
+    public function test_page_leads_with_recognition_and_names_no_credits(): void
     {
-        AiCreditSettings::fake([...app(AiCreditSettings::class)->toArray(), 'enforced' => false, 'sightingRewardCredits' => 5]);
         $quickSightseeing = $this->sighting(['user_id' => User::factory()->create()->id]);
 
         $this->get(route('submissions.complete', ['token' => $quickSightseeing->formSubmission->event_id]))
             ->assertSee('te lo reconocemos')
-            ->assertDontSee('créditos por haberlo reportado');
-    }
-
-    public function test_page_names_credits_when_they_are_enforced(): void
-    {
-        AiCreditSettings::fake([...app(AiCreditSettings::class)->toArray(), 'enforced' => true, 'sightingRewardCredits' => 5]);
-        $quickSightseeing = $this->sighting(['user_id' => User::factory()->create()->id]);
-
-        $this->get(route('submissions.complete', ['token' => $quickSightseeing->formSubmission->event_id]))
-            ->assertSee('recibís 5 créditos por haberlo reportado');
+            ->assertDontSee('créditos');
     }
 
     public function test_guest_sighting_waits_for_the_team_without_pinging_it(): void
